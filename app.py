@@ -1,9 +1,9 @@
 import streamlit as st
 import pandas as pd
-from sklearn.linear_model import LinearRegression
+import numpy as np
 
 # -----------------------------
-# Dummy dataset (you can replace with real one)
+# Dummy dataset
 # -----------------------------
 data = {
     "area": [1000, 1500, 2000, 2500, 3000],
@@ -15,16 +15,22 @@ data = {
 }
 df = pd.DataFrame(data)
 
-X = df[["area", "bedrooms", "bathrooms", "age", "parking"]]
-y = df["price"]
+# -----------------------------
+# Manual Linear Regression Using Normal Equation
+# -----------------------------
+X = df[["area", "bedrooms", "bathrooms", "age", "parking"]].values
+y = df["price"].values.reshape(-1, 1)
 
-model = LinearRegression()
-model.fit(X, y)
+# Add bias column
+X_b = np.c_[np.ones((X.shape[0], 1)), X]
+
+# θ = (XᵀX)^(-1) Xᵀy
+theta = np.linalg.inv(X_b.T.dot(X_b)).dot(X_b.T).dot(y)
 
 # -----------------------------
 # Streamlit UI
 # -----------------------------
-st.title("🏠 House Price Prediction App")
+st.title("🏠 House Price Prediction App (No sklearn)")
 
 st.write("Enter the details below:")
 
@@ -36,7 +42,8 @@ parking = st.selectbox("Parking Available?", ["Yes", "No"])
 parking_val = 1 if parking == "Yes" else 0
 
 if st.button("Predict Price"):
-    features = pd.DataFrame([[area, bedrooms, bathrooms, age, parking_val]],
-                            columns=["area", "bedrooms", "bathrooms", "age", "parking"])
-    prediction = model.predict(features)[0]
-    st.success(f"Estimated Price: 💰 {prediction:,.2f} INR")
+    # Prepare input with bias term
+    new_features = np.array([[1, area, bedrooms, bathrooms, age, parking_val]])
+    predicted_price = float(new_features.dot(theta))
+
+    st.success(f"Estimated Price: 💰 {predicted_price:,.2f} INR")
